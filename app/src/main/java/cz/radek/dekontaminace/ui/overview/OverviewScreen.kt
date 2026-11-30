@@ -44,12 +44,16 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import cz.radek.dekontaminace.MainViewModel
 import cz.radek.dekontaminace.UiState
 import cz.radek.dekontaminace.data.AppEntry
 import cz.radek.dekontaminace.data.formatBytes
+import cz.radek.dekontaminace.shizuku.AutostartInfo
+import cz.radek.dekontaminace.shizuku.ShizukuAutostart
 import cz.radek.dekontaminace.shizuku.ShizukuBridge
 import cz.radek.dekontaminace.shizuku.ShizukuState
 import cz.radek.dekontaminace.ui.console.Meter
@@ -81,6 +85,7 @@ fun OverviewScreen(
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         item { ShizukuPanel(state, vm) }
+        state.autostart?.let { info -> item { AutostartPanel(info, state, vm) } }
         if (!state.usageAccess) {
             item { UsageAccessPanel(state, vm) }
         }
@@ -308,6 +313,48 @@ private fun ShizukuPanel(state: UiState, vm: MainViewModel) {
     }
 }
 
+/** Jestli se Shizuku po restartu telefonu spustí samo (Shizuku 13.6.0+, Android 13+). */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun AutostartPanel(info: AutostartInfo, state: UiState, vm: MainViewModel) {
+    val context = LocalContext.current
+    val ready = state.shizuku == ShizukuState.READY
+    val (color, text) = when {
+        !info.supported -> Console.Gold to
+            "Shizuku ${info.version ?: "?"} se po restartu telefonu samo nespustí. Umí to až verze 13.6.0, stáhni ji z GitHubu a nainstaluj přes stávající."
+        !info.permission -> Console.Gold to
+            "Shizuku ${info.version} umí naběhnout samo po restartu, ale potřebuje oprávnění zapnout si bezdrátové ladění."
+        !info.bootEnabled -> Console.Gold to
+            "Oprávnění má, ale v Shizuku je vypnuté spouštění po startu. Zapni ho v nastavení Shizuku (Start on boot)."
+        else -> Console.Teal to
+            "Po restartu se Shizuku spustí samo, jakmile se telefon připojí k Wi-Fi, kde máš povolené bezdrátové ladění. Když to nestihne, spusť ho ručně jako dřív."
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        SectionHeader(if (info.ready) "Autostart OK" else "Autostart", color)
+        Text(text, style = MaterialTheme.typography.bodyMedium, color = Console.Peach)
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            when {
+                !info.supported -> Pill("Stáhnout Shizuku", Console.Amber, onClick = {
+                    context.openSafely(Intent(Intent.ACTION_VIEW, Uri.parse(ShizukuAutostart.RELEASES_URL)))
+                })
+                !info.permission -> Pill(
+                    if (state.autostartBusy) "Uděluji…" else "Povolit autostart",
+                    Console.Amber,
+                    onClick = vm::enableShizukuAutostart,
+                    enabled = ready && !state.autostartBusy,
+                )
+                !info.bootEnabled -> Pill("Otevřít Shizuku", Console.Amber, onClick = {
+                    context.packageManager.getLaunchIntentForPackage(ShizukuBridge.SHIZUKU_PACKAGE)?.let { context.openSafely(it) }
+                })
+                else -> Unit
+            }
+        }
+        if (!info.permission && info.supported && !ready) {
+            Text("Nejdřív Shizuku spusť, oprávnění uděluje přes něj.", style = MaterialTheme.typography.bodySmall, color = Console.Dim)
+        }
+    }
+}
+
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun UsageAccessPanel(state: UiState, vm: MainViewModel) {
@@ -351,10 +398,18 @@ private fun StoragePanel(state: UiState, vm: MainViewModel) {
                 color = Console.Dim,
             )
         } else {
-            // Číslo a popisek pod sebou: vedle sebe se při větším písmu popisek zalomil a „GB“ se zdvojilo.
-            Text(formatBytes(s.freeBytes), style = MaterialTheme.typography.displaySmall, color = Console.Gold, maxLines = 1)
+            // „volno“ je součástí stejného textu jako číslo (menší písmo), takže se při nedostatku místa
+            // zalomí celé slovo pod číslo. Dva samostatné texty vedle sebe se dřív lámaly uprostřed.
             Text(
-                "volno z ${formatBytes(s.totalBytes)}, obsazeno ${formatBytes(s.usedBytes)}",
+                buildAnnotatedString {
+                    append(formatBytes(s.freeBytes))
+                    withStyle(MaterialTheme.typography.titleMedium.toSpanStyle().copy(color = Console.Peach)) { append("  volno") }
+                },
+                style = MaterialTheme.typography.displaySmall,
+                color = Console.Gold,
+            )
+            Text(
+                "z ${formatBytes(s.totalBytes)}, obsazeno ${formatBytes(s.usedBytes)}",
                 style = MaterialTheme.typography.bodyMedium,
                 color = Console.Peach,
             )

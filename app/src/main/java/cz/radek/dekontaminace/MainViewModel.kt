@@ -8,6 +8,8 @@ import cz.radek.dekontaminace.data.StorageRepository
 import cz.radek.dekontaminace.data.StorageSummary
 import cz.radek.dekontaminace.history.History
 import cz.radek.dekontaminace.history.HistoryKind
+import cz.radek.dekontaminace.shizuku.AutostartInfo
+import cz.radek.dekontaminace.shizuku.ShizukuAutostart
 import cz.radek.dekontaminace.shizuku.ShizukuBridge
 import cz.radek.dekontaminace.shizuku.ShizukuState
 import cz.radek.dekontaminace.shizuku.ShizukuUnavailableException
@@ -38,6 +40,9 @@ data class UiState(
     val cleaning: CleanProgress? = null,
     val result: CleanResult? = null,
     val message: String? = null,
+    /** Autostart Shizuku po restartu telefonu; null = Shizuku chybí nebo Android starší než 13. */
+    val autostart: AutostartInfo? = null,
+    val autostartBusy: Boolean = false,
 ) {
     val cacheCandidates: List<AppEntry>
         get() = apps
@@ -56,13 +61,17 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     init {
         ShizukuBridge.init(app)
         viewModelScope.launch {
-            ShizukuBridge.state.collect { s -> _state.update { it.copy(shizuku = s) } }
+            ShizukuBridge.state.collect { s ->
+                _state.update { it.copy(shizuku = s) }
+                refreshAutostart()
+            }
         }
         rescan()
     }
 
     fun onResume() {
         ShizukuBridge.refresh()
+        refreshAutostart()
         val hadAccess = _state.value.usageAccess
         val hasAccess = repository.hasUsageAccess()
         if (hasAccess != hadAccess) rescan()
@@ -99,6 +108,29 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             }
             _state.update { it.copy(message = msg) }
             rescan()
+        }
+    }
+
+    private fun refreshAutostart() {
+        viewModelScope.launch {
+            val info = withContext(Dispatchers.IO) { runCatching { ShizukuAutostart.check(getApplication()) }.getOrNull() }
+            _state.update { it.copy(autostart = info) }
+        }
+    }
+
+    /** Udělí Shizuku WRITE_SECURE_SETTINGS; shell to smí, protože jde o vývojářské oprávnění. */
+    fun enableShizukuAutostart() {
+        if (_state.value.autostartBusy) return
+        viewModelScope.launch {
+            _state.update { it.copy(autostartBusy = true) }
+            val msg = try {
+                val r = ShizukuBridge.exec(ShizukuAutostart.GRANT_COMMAND)
+                if (r.ok) null else "Oprávnění pro Shizuku se nepodařilo udělit (kód ${r.exitCode}): ${r.output.trim()}"
+            } catch (e: Exception) {
+                "Oprávnění pro Shizuku se nepodařilo udělit: ${e.message}"
+            }
+            val info = withContext(Dispatchers.IO) { runCatching { ShizukuAutostart.check(getApplication()) }.getOrNull() }
+            _state.update { it.copy(autostartBusy = false, autostart = info, message = msg ?: it.message) }
         }
     }
 

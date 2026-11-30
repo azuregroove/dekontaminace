@@ -15,7 +15,7 @@ Rozhraní je laděné jako palubní konzole hvězdné lodi: černé pozadí, bar
 
 | Modul | Co dělá |
 |---|---|
-| **01 Můstek** | Přehled: volné místo, rozdělení úložiště, hlášení ze všech modulů (poslední úklid, plné koše, zbytky po odinstalovaných aplikacích), aplikace s největší cache a největší žrouti místa. |
+| **01 Můstek** | Přehled: stav Shizuku a jeho autostartu, volné místo, rozdělení úložiště, hlášení ze všech modulů (poslední úklid, plné koše, zbytky po odinstalovaných aplikacích), aplikace s největší cache a největší žrouti místa. |
 | **02 Filtry** | Cache aplikací: přehled podle velikosti a hromadné uvolnění cache všech aplikací (`pm trim-caches` přes Shizuku). Po jedné aplikaci Android shellu mazat cache nedovolí. |
 | **03 Sklad** | Soubory ve sdíleném úložišti: velké soubory, duplicity podle obsahu (SHA-256), staré screenshoty, nahrávky a stažené soubory, instalační APK, prázdné složky. Mazání přes vlastní koš. |
 | **04 Náklad** | `Android/data` a `Android/obb` přes Shizuku: velikost složek po aplikacích, zbytky po odinstalovaných aplikacích, procházení stromem složek, přesun do koše s obnovou. |
@@ -24,6 +24,7 @@ Rozhraní je laděné jako palubní konzole hvězdné lodi: černé pozadí, bar
 
 ## Historie verzí
 
+- **1.2**: autostart Shizuku po restartu telefonu (panel na Můstku, vyžaduje Shizuku 13.6.0+ a Android 13+), „volno“ přímo za údajem o volném místě.
 - **1.1**: release sestavení s vlastním podpisem a optimalizací R8 (APK zhruba 2,5 MB místo 31 MB), smyšlené palubní údaje seskupené podle oddělení, z Filtrů odebráno mazání vnější cache po jedné (na telefonu prakticky žádná nebyla).
 - **1.0**: první verze (ladicí sestavení).
 
@@ -39,7 +40,7 @@ Rozhraní je laděné jako palubní konzole hvězdné lodi: černé pozadí, bar
 
 1. Stáhni APK z [Releases](https://github.com/azuregroove/dekontaminace/releases).
 2. Na telefonu povol instalaci z tohoto zdroje a APK nainstaluj.
-3. Nainstaluj a spusť [Shizuku](https://shizuku.rikka.app/) (přes bezdrátové ladění; po restartu telefonu je potřeba ho spustit znovu).
+3. Nainstaluj a spusť [Shizuku](https://shizuku.rikka.app/) přes bezdrátové ladění. Od Shizuku 13.6.0 se na Androidu 13+ po restartu spouští samo: na Můstku stačí v panelu Autostart ťuknout na **Povolit autostart** (udělí Shizuku oprávnění zapnout si bezdrátové ladění) a telefon musí po startu chytit Wi-Fi, kde je ladění povolené.
 4. V Dekontaminaci povol přístup k Shizuku. Ostatní oprávnění (údaje o využití, přístup ke všem souborům) jde udělit přímo z aplikace.
 
 Požadavky: Android 11 (API 30) nebo novější, Shizuku 13 nebo novější. Od verze 1.1 je APK release sestavení podepsané vlastním klíčem. Kdo má nainstalovanou ladicí verzi 1.0, musí ji nejdřív odinstalovat (jiný podpis), přijde tím o deník, nastavení rozkazů a koš nákladu.
