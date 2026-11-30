@@ -21,13 +21,13 @@ Rozhraní je laděné jako palubní konzole hvězdné lodi: černé pozadí, bar
 | **04 Náklad** (data) | `Android/data` a `Android/obb` přes Shizuku: velikost složek po aplikacích, zbytky po odinstalovaných aplikacích, procházení stromem složek, přesun do koše s obnovou. |
 | **05 Rozkazy** (plány) | Plánovaný úklid na pozadí (WorkManager): hromadná cache denně nebo týdně, se souhrnem v oznámení. |
 | **06 Deník** (historie) | Historie všech akcí za 90 dní s grafem po dnech (7, 30, 90 dní). |
-| **07 Spojení** (síť) | Spotřeba dat po aplikacích, Wi-Fi a mobilní data zvlášť (dnes, 7 dní, fakturační období), okamžitá rychlost, graf po dnech, žebříček žroutů dat a hlídání limitu tarifu. Bez VPN, data neopouští telefon. Připravuje se: s kým aplikace komunikují (IP a vlastník sítě) a výstrahy při podezřelé komunikaci. |
+| **07 Spojení** (síť) | Spotřeba dat po aplikacích, Wi-Fi a mobilní data zvlášť (dnes, 7 dní, fakturační období), okamžitá rychlost, graf po dnech, žebříček žroutů dat a hlídání limitu tarifu. Kontakty: s kým která aplikace právě mluví (IP, vlastník sítě, k čemu port slouží) a deník kontaktů za 7 dní, přes Shizuku. Sledování i se zhasnutou obrazovkou (15 min, 1 h, 8 h). Výstrahy: nová síť po učící době, tichá aplikace, dlouho nepoužívaná aplikace, velký přenos na pozadí, neobvyklý objem a podezřelý port. Bez VPN, nic neopouští telefon, obsah komunikace aplikace nevidí. |
 
 Vedle čísla segmentu v bočnici je malá nápověda, co modul dělá (přehled, cache, soubory, data, plány, historie, síť).
 
 ## Historie verzí
 
-- **Ve vývoji (po 1.2)**: nový modul 07 Spojení (spotřeba dat), nové názvy modulů s nápovědou (Můstek je teď Velení, Filtry jsou Údržba).
+- **1.3**: nový modul 07 Spojení (spotřeba dat, kontakty aplikací s offline databází vlastníků sítí, sledování na pozadí, výstrahy), nové názvy modulů s nápovědou (Můstek je teď Velení, Filtry jsou Údržba). APK kvůli databázi sítí vyrostlo na zhruba 8 MB.
 - **1.2**: autostart Shizuku po restartu telefonu (panel na Můstku, vyžaduje Shizuku 13.6.0+ a Android 13+), „volno“ přímo za údajem o volném místě.
 - **1.1**: release sestavení s vlastním podpisem a optimalizací R8 (APK zhruba 2,5 MB místo 31 MB), smyšlené palubní údaje seskupené podle oddělení, z Filtrů odebráno mazání vnější cache po jedné (na telefonu prakticky žádná nebyla).
 - **1.0**: první verze (ladicí sestavení).
@@ -74,9 +74,10 @@ app/src/main/java/cz/radek/dekontaminace/
 ├── cargo/                           Android/data a obb, koš nákladu (skripty pro shell)
 ├── rules/                           plánované rozkazy (WorkManager)
 ├── history/                         deník akcí
-├── net/                             spotřeba dat (NetworkStatsManager), nastavení tarifu
+├── net/                             Spojení: spotřeba dat, kontakty, databáze sítí, výstrahy, sledování
 └── ui/                              obrazovky modulů a konzolový rám
 app/src/test/                        unit testy
+tools/build_asn.py                   výroba databáze vlastníků sítí (assets/asn.bin.gz)
 ```
 
 ## Písma a licence
@@ -84,3 +85,5 @@ app/src/test/                        unit testy
 Kód aplikace je pod licencí [MIT](LICENSE): smíš ho volně používat, upravovat i šířit, jen ponech upozornění o autorských právech. Bez záruky, používáš na vlastní riziko.
 
 Písma [Audiowide](https://fonts.google.com/specimen/Audiowide) a [Chakra Petch](https://fonts.google.com/specimen/Chakra+Petch) mají vlastní licenci SIL Open Font License 1.1, texty licencí jsou ve složce [`licenses`](licenses).
+
+Databáze vlastníků sítí (`app/src/main/assets/asn.bin.gz`) je vyrobená z [origin-asn](https://github.com/sapics/ip-location-db) projektu ip-location-db, který ji uvolňuje pod licencí [PDDL 1.0](https://opendatacommons.org/licenses/pddl/1-0/) (volné užití). Novou verzi vyrobí `tools/build_asn.py`.

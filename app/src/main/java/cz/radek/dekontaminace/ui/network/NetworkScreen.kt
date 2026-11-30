@@ -33,6 +33,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -44,6 +45,8 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import cz.radek.dekontaminace.net.ContactsState
+import cz.radek.dekontaminace.ContactsViewModel
 import cz.radek.dekontaminace.NetState
 import cz.radek.dekontaminace.NetworkViewModel
 import cz.radek.dekontaminace.data.formatBytes
@@ -67,26 +70,51 @@ private val MobileColor = Console.Gold
 private const val GB = 1_000_000_000L
 private val limitPresets = listOf(0L, 1L, 2L, 5L, 10L, 20L, 30L, 40L, 50L, 100L).map { it * GB }
 
+private enum class NetTab(val label: String) { USAGE("Spotřeba"), CONTACTS("Kontakty") }
+
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun NetworkScreen(state: NetState, vm: NetworkViewModel, shizukuReady: Boolean) {
-    LaunchedEffect(Unit) { vm.refresh() }
+fun NetworkScreen(
+    state: NetState,
+    vm: NetworkViewModel,
+    contacts: ContactsState,
+    contactsVm: ContactsViewModel,
+    shizukuReady: Boolean,
+) {
     LaunchedEffect(Unit) { vm.runLive() }
-    var limitDialog by remember { mutableStateOf(false) }
-
-    LazyColumn(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        item {
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                SectionHeader("Spojení", Console.Indigo)
-                if (state.liveRx != null && state.liveTx != null) {
-                    Text(
-                        "Právě teď: příjem ${formatBytes(state.liveRx)}/s, odesílání ${formatBytes(state.liveTx)}/s",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = Console.Lilac,
-                    )
+    var tabName by rememberSaveable { mutableStateOf(NetTab.USAGE.name) }
+    val tab = NetTab.entries.firstOrNull { it.name == tabName } ?: NetTab.USAGE
+    val header: @Composable () -> Unit = {
+        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            SectionHeader("Spojení", Console.Indigo)
+            if (state.liveRx != null && state.liveTx != null) {
+                Text(
+                    "Právě teď: příjem ${formatBytes(state.liveRx)}/s, odesílání ${formatBytes(state.liveTx)}/s",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = Console.Lilac,
+                )
+            }
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                NetTab.entries.forEach { t ->
+                    Pill(t.label, if (t == tab) Console.Indigo else Console.Periwinkle, onClick = { tabName = t.name })
                 }
             }
         }
+    }
+    when (tab) {
+        NetTab.USAGE -> UsageScreen(state, vm, shizukuReady, header)
+        NetTab.CONTACTS -> ContactsScreen(contacts, contactsVm, header)
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun UsageScreen(state: NetState, vm: NetworkViewModel, shizukuReady: Boolean, header: @Composable () -> Unit) {
+    LaunchedEffect(Unit) { vm.refresh() }
+    var limitDialog by remember { mutableStateOf(false) }
+
+    LazyColumn(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        item { header() }
         if (!state.usageAccess) {
             item { AccessPanel(shizukuReady, vm) }
             return@LazyColumn
@@ -162,7 +190,7 @@ private fun AccessPanel(shizukuReady: Boolean, vm: NetworkViewModel) {
 }
 
 @Composable
-private fun MessagePanel(message: String, onDismiss: () -> Unit) {
+internal fun MessagePanel(message: String, onDismiss: () -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         SectionHeader("Hlášení", Console.Rose)
         Text(message, style = MaterialTheme.typography.bodyLarge, color = Console.Peach)
@@ -353,7 +381,7 @@ private fun TariffPanel(state: NetState, vm: NetworkViewModel, onEditLimit: () -
 }
 
 @Composable
-private fun Legend(color: Color, label: String) {
+internal fun Legend(color: Color, label: String) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Box(Modifier.size(10.dp).background(color, RoundedCornerShape(3.dp)))
         Spacer(Modifier.width(6.dp))

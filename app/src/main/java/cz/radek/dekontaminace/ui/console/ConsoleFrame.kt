@@ -123,6 +123,8 @@ fun ConsoleFrame(
     current: Section,
     alert: Boolean,
     onSelect: (Section) -> Unit,
+    /** Moduly, které chtějí pozornost (např. nepřečtené výstrahy spojení): kontrolka svítí červeně. */
+    flagged: Set<Section> = emptySet(),
     content: @Composable ColumnScope.() -> Unit,
 ) {
     Column(
@@ -143,6 +145,7 @@ fun ConsoleFrame(
                     SideButton(
                         section = s,
                         selected = s == current,
+                        flagged = s in flagged,
                         index = i,
                         onClick = { onSelect(s) },
                     )
@@ -237,7 +240,7 @@ private val SegmentShape = RoundedCornerShape(topStart = 22.dp, bottomStart = 22
  * segmenty postupně přejíždí odlesk a kontrolky aktivity blikají v náhodném rytmu.
  */
 @Composable
-private fun SideButton(section: Section, selected: Boolean, index: Int, onClick: () -> Unit) {
+private fun SideButton(section: Section, selected: Boolean, flagged: Boolean, index: Int, onClick: () -> Unit) {
     val enter = remember { Animatable(0f) }
     LaunchedEffect(Unit) {
         delay(80L * index)
@@ -368,6 +371,7 @@ private fun SideButton(section: Section, selected: Boolean, index: Int, onClick:
                 .size(5.dp)
                 .background(
                     when {
+                        flagged -> Console.Rose.copy(alpha = if (led) 1f else 0.6f)
                         led -> if (selected) Console.Black else base
                         else -> (if (selected) Console.Black else base).copy(alpha = 0.22f)
                     },

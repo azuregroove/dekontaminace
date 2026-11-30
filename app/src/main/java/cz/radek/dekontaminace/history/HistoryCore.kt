@@ -16,6 +16,7 @@ enum class HistoryKind(val label: String, val freesSpace: Boolean, val isTrashMo
     CARGO_RESTORE("Náklad obnoven z koše", false),
     CARGO_DELETE("Koš nákladu smazán natrvalo", true),
     CARGO_PURGE("Koš nákladu: vypršelo po 7 dnech", true),
+    NET_ALERT("Výstraha spojení", false),
 }
 
 data class HistoryEntry(

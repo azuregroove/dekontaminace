@@ -2,7 +2,9 @@ package cz.radek.dekontaminace.net
 
 import android.app.usage.NetworkStats
 import android.app.usage.NetworkStatsManager
+import android.app.usage.UsageStatsManager
 import android.content.Context
+import android.content.pm.ApplicationInfo
 import android.net.ConnectivityManager
 import android.net.TrafficStats
 import android.os.Process
@@ -17,6 +19,7 @@ data class AppUsage(val uid: Int, val label: String, val detail: String?, val us
 class NetUsageReader(context: Context) {
 
     private val nsm = context.getSystemService(NetworkStatsManager::class.java)
+    private val usm = context.getSystemService(UsageStatsManager::class.java)
     private val pm = context.packageManager
 
     // TYPE_WIFI a TYPE_MOBILE jsou zastaralé pro ConnectivityManager, NetworkStatsManager je ale dál chce.
@@ -39,6 +42,50 @@ class NetUsageReader(context: Context) {
             }
         }
         return NetUsageCore.aggregate(buckets)
+    }
+
+    /** Součet Wi-Fi a mobilních dat po uid; [backgroundOnly] bere jen provoz aplikací mimo popředí. */
+    fun perAppBytes(start: Long, end: Long, backgroundOnly: Boolean = false): Map<Int, Long> {
+        val out = HashMap<Int, Long>()
+        for ((_, type) in types) {
+            val stats = nsm.querySummary(type, null, start, end) ?: continue
+            try {
+                val b = NetworkStats.Bucket()
+                while (stats.hasNextBucket()) {
+                    stats.getNextBucket(b)
+                    if (backgroundOnly && b.state != NetworkStats.Bucket.STATE_DEFAULT) continue
+                    val bytes = b.rxBytes.coerceAtLeast(0) + b.txBytes.coerceAtLeast(0)
+                    out[b.uid] = (out[b.uid] ?: 0L) + bytes
+                }
+            } finally {
+                stats.close()
+            }
+        }
+        return out
+    }
+
+    /**
+     * Uživatelské aplikace (ne systémové), které jsou nainstalované déle než [days] dní a za tu dobu
+     * je nikdo neotevřel. Sdílí-li uid víc balíčků, stačí, když se používá jeden z nich.
+     */
+    fun sleeperUids(days: Int, now: Long): Set<Int> {
+        val dayMs = 24 * 60 * 60 * 1000L
+        val cutoff = now - days * dayMs
+        val usage = usm.queryAndAggregateUsageStats(now - (days + 30) * dayMs, now)
+        val candidates = HashSet<Int>()
+        val used = HashSet<Int>()
+        for (ai in pm.getInstalledApplications(0)) {
+            if (ai.uid < 10_000) continue
+            val last = usage[ai.packageName]?.lastTimeUsed ?: 0L
+            if (last >= cutoff) {
+                used += ai.uid
+                continue
+            }
+            if ((ai.flags and ApplicationInfo.FLAG_SYSTEM) != 0) continue
+            val installed = runCatching { pm.getPackageInfo(ai.packageName, 0).firstInstallTime }.getOrDefault(now)
+            if (installed <= cutoff) candidates += ai.uid
+        }
+        return candidates - used
     }
 
     /** Celý telefon: Wi-Fi a mobilní data. */
