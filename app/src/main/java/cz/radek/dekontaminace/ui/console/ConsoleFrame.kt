@@ -82,13 +82,15 @@ import cz.radek.dekontaminace.ui.theme.Display
 import kotlin.random.Random
 import kotlinx.coroutines.delay
 
-enum class Section(val code: String, val label: String, val color: Color, val phase: Int) {
-    OVERVIEW("01", "MŮSTEK", Console.Sky, 1),
-    CACHE("02", "FILTRY", Console.Teal, 1),
-    FILES("03", "SKLAD", Console.Azure, 2),
-    CARGO("04", "NÁKLAD", Console.Lime, 2),
-    RULES("05", "ROZKAZY", Console.Violet, 3),
-    HISTORY("06", "DENÍK", Console.Amber, 4),
+/** [hint] je malá nápověda vedle čísla: lodní název sám neřekne, co modul dělá. */
+enum class Section(val code: String, val label: String, val hint: String, val color: Color, val phase: Int) {
+    OVERVIEW("01", "VELENÍ", "PŘEHLED", Console.Sky, 1),
+    CACHE("02", "ÚDRŽBA", "CACHE", Console.Teal, 1),
+    FILES("03", "SKLAD", "SOUBORY", Console.Azure, 2),
+    CARGO("04", "NÁKLAD", "DATA", Console.Lime, 2),
+    RULES("05", "ROZKAZY", "PLÁNY", Console.Violet, 3),
+    HISTORY("06", "DENÍK", "HISTORIE", Console.Amber, 4),
+    NETWORK("07", "SPOJENÍ", "SÍŤ", Console.Indigo, 4),
 }
 
 /** Moduly z fází do této včetně jsou hotové a v bočnici svítí plnou barvou. */
@@ -340,12 +342,25 @@ private fun SideButton(section: Section, selected: Boolean, index: Int, onClick:
                 .fillMaxHeight()
                 .background(base),
         )
-        Text(
-            text = section.code,
-            style = consoleText(11f),
-            color = ink.copy(alpha = if (selected) 0.75f else 0.9f),
-            modifier = Modifier.align(Alignment.TopStart).padding(start = 16.dp, top = 6.dp),
-        )
+        Row(
+            Modifier.align(Alignment.TopStart).padding(start = 16.dp, top = 6.dp),
+            verticalAlignment = Alignment.Bottom,
+        ) {
+            Text(
+                text = section.code,
+                style = consoleText(11f),
+                color = ink.copy(alpha = if (selected) 0.75f else 0.9f),
+            )
+            Spacer(Modifier.width(5.dp))
+            Text(
+                text = section.hint,
+                style = consoleText(9f),
+                color = ink.copy(alpha = if (selected) 0.7f else 0.75f),
+                maxLines = 1,
+                softWrap = false,
+                modifier = Modifier.padding(bottom = 1.dp),
+            )
+        }
         Box(
             Modifier
                 .align(Alignment.TopEnd)

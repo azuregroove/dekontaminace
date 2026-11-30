@@ -26,6 +26,7 @@ import cz.radek.dekontaminace.ui.console.ConsoleFrame
 import cz.radek.dekontaminace.ui.console.Section
 import cz.radek.dekontaminace.ui.files.FilesScreen
 import cz.radek.dekontaminace.ui.history.HistoryScreen
+import cz.radek.dekontaminace.ui.network.NetworkScreen
 import cz.radek.dekontaminace.ui.overview.OverviewScreen
 import cz.radek.dekontaminace.ui.rules.RulesScreen
 import cz.radek.dekontaminace.ui.theme.DekontaminaceTheme
@@ -37,13 +38,14 @@ class MainActivity : ComponentActivity() {
     private val cargoVm: CargoViewModel by viewModels()
     private val rulesVm: RulesViewModel by viewModels()
     private val historyVm: HistoryViewModel by viewModels()
+    private val netVm: NetworkViewModel by viewModels()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {
             DekontaminaceTheme {
-                DekontaminaceApp(vm, filesVm, cargoVm, rulesVm, historyVm)
+                DekontaminaceApp(vm, filesVm, cargoVm, rulesVm, historyVm, netVm)
             }
         }
     }
@@ -53,6 +55,7 @@ class MainActivity : ComponentActivity() {
         vm.onResume()
         filesVm.onResume()
         rulesVm.onResume()
+        netVm.onResume()
     }
 }
 
@@ -63,12 +66,14 @@ private fun DekontaminaceApp(
     cargoVm: CargoViewModel,
     rulesVm: RulesViewModel,
     historyVm: HistoryViewModel,
+    netVm: NetworkViewModel,
 ) {
     val state by vm.state.collectAsState()
     val filesState by filesVm.state.collectAsState()
     val cargoState by cargoVm.state.collectAsState()
     val rulesState by rulesVm.state.collectAsState()
     val historyState by historyVm.state.collectAsState()
+    val netState by netVm.state.collectAsState()
     // Ukládáme jméno, ne enum: po aktualizaci, která modul odebere, se obnova nezadrhne.
     var sectionName by rememberSaveable { mutableStateOf(Section.OVERVIEW.name) }
     val section = Section.entries.firstOrNull { it.name == sectionName } ?: Section.OVERVIEW
@@ -99,6 +104,7 @@ private fun DekontaminaceApp(
                 Section.CARGO -> CargoScreen(cargoState, cargoVm, shizukuReady = shizukuReady)
                 Section.RULES -> RulesScreen(rulesState, rulesVm, shizukuReady = shizukuReady)
                 Section.HISTORY -> HistoryScreen(historyState, historyVm)
+                Section.NETWORK -> NetworkScreen(netState, netVm, shizukuReady = shizukuReady)
             }
         }
     }

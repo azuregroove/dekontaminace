@@ -15,15 +15,19 @@ Rozhraní je laděné jako palubní konzole hvězdné lodi: černé pozadí, bar
 
 | Modul | Co dělá |
 |---|---|
-| **01 Můstek** | Přehled: stav Shizuku a jeho autostartu, volné místo, rozdělení úložiště, hlášení ze všech modulů (poslední úklid, plné koše, zbytky po odinstalovaných aplikacích), aplikace s největší cache a největší žrouti místa. |
-| **02 Filtry** | Cache aplikací: přehled podle velikosti a hromadné uvolnění cache všech aplikací (`pm trim-caches` přes Shizuku). Po jedné aplikaci Android shellu mazat cache nedovolí. |
-| **03 Sklad** | Soubory ve sdíleném úložišti: velké soubory, duplicity podle obsahu (SHA-256), staré screenshoty, nahrávky a stažené soubory, instalační APK, prázdné složky. Mazání přes vlastní koš. |
-| **04 Náklad** | `Android/data` a `Android/obb` přes Shizuku: velikost složek po aplikacích, zbytky po odinstalovaných aplikacích, procházení stromem složek, přesun do koše s obnovou. |
-| **05 Rozkazy** | Plánovaný úklid na pozadí (WorkManager): hromadná cache denně nebo týdně, se souhrnem v oznámení. |
-| **06 Deník** | Historie všech akcí za 90 dní s grafem po dnech (7, 30, 90 dní). |
+| **01 Velení** (přehled) | Přehled: stav Shizuku a jeho autostartu, volné místo, rozdělení úložiště, hlášení ze všech modulů (poslední úklid, plné koše, zbytky po odinstalovaných aplikacích), aplikace s největší cache a největší žrouti místa. |
+| **02 Údržba** (cache) | Cache aplikací: přehled podle velikosti a hromadné uvolnění cache všech aplikací (`pm trim-caches` přes Shizuku). Po jedné aplikaci Android shellu mazat cache nedovolí. |
+| **03 Sklad** (soubory) | Soubory ve sdíleném úložišti: velké soubory, duplicity podle obsahu (SHA-256), staré screenshoty, nahrávky a stažené soubory, instalační APK, prázdné složky. Mazání přes vlastní koš. |
+| **04 Náklad** (data) | `Android/data` a `Android/obb` přes Shizuku: velikost složek po aplikacích, zbytky po odinstalovaných aplikacích, procházení stromem složek, přesun do koše s obnovou. |
+| **05 Rozkazy** (plány) | Plánovaný úklid na pozadí (WorkManager): hromadná cache denně nebo týdně, se souhrnem v oznámení. |
+| **06 Deník** (historie) | Historie všech akcí za 90 dní s grafem po dnech (7, 30, 90 dní). |
+| **07 Spojení** (síť) | Spotřeba dat po aplikacích, Wi-Fi a mobilní data zvlášť (dnes, 7 dní, fakturační období), okamžitá rychlost, graf po dnech, žebříček žroutů dat a hlídání limitu tarifu. Bez VPN, data neopouští telefon. Připravuje se: s kým aplikace komunikují (IP a vlastník sítě) a výstrahy při podezřelé komunikaci. |
+
+Vedle čísla segmentu v bočnici je malá nápověda, co modul dělá (přehled, cache, soubory, data, plány, historie, síť).
 
 ## Historie verzí
 
+- **Ve vývoji (po 1.2)**: nový modul 07 Spojení (spotřeba dat), nové názvy modulů s nápovědou (Můstek je teď Velení, Filtry jsou Údržba).
 - **1.2**: autostart Shizuku po restartu telefonu (panel na Můstku, vyžaduje Shizuku 13.6.0+ a Android 13+), „volno“ přímo za údajem o volném místě.
 - **1.1**: release sestavení s vlastním podpisem a optimalizací R8 (APK zhruba 2,5 MB místo 31 MB), smyšlené palubní údaje seskupené podle oddělení, z Filtrů odebráno mazání vnější cache po jedné (na telefonu prakticky žádná nebyla).
 - **1.0**: první verze (ladicí sestavení).
@@ -40,7 +44,7 @@ Rozhraní je laděné jako palubní konzole hvězdné lodi: černé pozadí, bar
 
 1. Stáhni APK z [Releases](https://github.com/azuregroove/dekontaminace/releases).
 2. Na telefonu povol instalaci z tohoto zdroje a APK nainstaluj.
-3. Nainstaluj a spusť [Shizuku](https://shizuku.rikka.app/) přes bezdrátové ladění. Od Shizuku 13.6.0 se na Androidu 13+ po restartu spouští samo: na Můstku stačí v panelu Autostart ťuknout na **Povolit autostart** (udělí Shizuku oprávnění zapnout si bezdrátové ladění) a telefon musí po startu chytit Wi-Fi, kde je ladění povolené.
+3. Nainstaluj a spusť [Shizuku](https://shizuku.rikka.app/) přes bezdrátové ladění. Od Shizuku 13.6.0 se na Androidu 13+ po restartu spouští samo: ve Velení stačí v panelu Autostart ťuknout na **Povolit autostart** (udělí Shizuku oprávnění zapnout si bezdrátové ladění) a telefon musí po startu chytit Wi-Fi, kde je ladění povolené.
 4. V Dekontaminaci povol přístup k Shizuku. Ostatní oprávnění (údaje o využití, přístup ke všem souborům) jde udělit přímo z aplikace.
 
 Požadavky: Android 11 (API 30) nebo novější, Shizuku 13 nebo novější. Od verze 1.1 je APK release sestavení podepsané vlastním klíčem. Kdo má nainstalovanou ladicí verzi 1.0, musí ji nejdřív odinstalovat (jiný podpis), přijde tím o deník, nastavení rozkazů a koš nákladu.
@@ -70,6 +74,7 @@ app/src/main/java/cz/radek/dekontaminace/
 ├── cargo/                           Android/data a obb, koš nákladu (skripty pro shell)
 ├── rules/                           plánované rozkazy (WorkManager)
 ├── history/                         deník akcí
+├── net/                             spotřeba dat (NetworkStatsManager), nastavení tarifu
 └── ui/                              obrazovky modulů a konzolový rám
 app/src/test/                        unit testy
 ```

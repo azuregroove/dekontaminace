@@ -41,7 +41,7 @@ import cz.radek.dekontaminace.ui.console.SectionHeader
 import cz.radek.dekontaminace.ui.theme.Console
 
 /**
- * Filtry: cache všech aplikací. Android dovolí shellu smazat cache jen hromadně (pm trim-caches);
+ * Údržba: cache všech aplikací. Android dovolí shellu smazat cache jen hromadně (pm trim-caches);
  * mazání po jedné aplikaci bylo odebráno, vnější cache na telefonu prakticky nebyla (ověřeno 1. 11.).
  */
 @OptIn(ExperimentalLayoutApi::class)
@@ -56,7 +56,7 @@ fun CacheScreen(state: UiState, vm: MainViewModel) {
     LazyColumn(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         item {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                SectionHeader("Filtry", Console.Teal)
+                SectionHeader("Údržba", Console.Teal)
                 Text(
                     "Cache je dočasná, aplikace si ji vytvoří znovu. Přihlášení ani postup ve hrách se tím nesmaže.",
                     style = MaterialTheme.typography.bodyMedium,
@@ -64,14 +64,14 @@ fun CacheScreen(state: UiState, vm: MainViewModel) {
                 )
                 if (!ready) {
                     Text(
-                        "Shizuku není připravené, čištění je zablokované. Stav najdeš na Můstku.",
+                        "Shizuku není připravené, čištění je zablokované. Stav najdeš ve Velení.",
                         style = MaterialTheme.typography.bodyLarge,
                         color = Console.Red,
                     )
                 }
                 if (!state.usageAccess) {
                     Text(
-                        "Bez přístupu k údajům o využití nevidím velikosti cache. Povol ho na Můstku.",
+                        "Bez přístupu k údajům o využití nevidím velikosti cache. Povol ho ve Velení.",
                         style = MaterialTheme.typography.bodyLarge,
                         color = Console.Gold,
                     )
