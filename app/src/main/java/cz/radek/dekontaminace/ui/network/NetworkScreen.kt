@@ -88,11 +88,12 @@ fun NetworkScreen(
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
             SectionHeader("Spojení", Console.Indigo)
             if (state.liveRx != null && state.liveTx != null) {
-                Text(
-                    "Právě teď: příjem ${formatBytes(state.liveRx)}/s, odesílání ${formatBytes(state.liveTx)}/s",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = Console.Lilac,
-                )
+                // Dva pevné řádky: s měnícími se čísly by jeden dlouhý řádek přeskakoval mezi zalomeními.
+                Column {
+                    Text("Právě teď", style = MaterialTheme.typography.bodySmall, color = Console.Dim)
+                    LiveRate("příjem", state.liveRx)
+                    LiveRate("odesílání", state.liveTx)
+                }
             }
             FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 NetTab.entries.forEach { t ->
@@ -386,5 +387,13 @@ internal fun Legend(color: Color, label: String) {
         Box(Modifier.size(10.dp).background(color, RoundedCornerShape(3.dp)))
         Spacer(Modifier.width(6.dp))
         Text(label, style = MaterialTheme.typography.labelSmall, color = Console.Dim)
+    }
+}
+
+@Composable
+private fun LiveRate(label: String, bytesPerSecond: Long) {
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Text(label, style = MaterialTheme.typography.bodyMedium, color = Console.Lilac, maxLines = 1, modifier = Modifier.weight(1f))
+        Text("${formatBytes(bytesPerSecond)}/s", style = MaterialTheme.typography.bodyMedium, color = Console.Lilac, maxLines = 1)
     }
 }
